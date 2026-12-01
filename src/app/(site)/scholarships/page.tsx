@@ -79,6 +79,9 @@ const parseFee = (feeString: string) => {
   return isNaN(num) ? 999999 : num;
 };
 
+const getUniqueOptions = (values: Array<string | null | undefined>) =>
+  [...new Set(values.filter((value): value is string => typeof value === "string" && value.trim() !== ""))].sort();
+
 const ScholarshipsPage = () => {
   const [allScholarships, setAllScholarships] = useState<Scholarship[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -114,13 +117,12 @@ const ScholarshipsPage = () => {
 
     fetchScholarships();
   }, []);
-  const uniqueUniversities = useMemo(() => [...new Set(allScholarships.map(s => s.university))].sort(), [allScholarships]);
-  const uniqueDegrees = useMemo(() => [...new Set(allScholarships.map(s => s.degree))].sort(), [allScholarships]);
-  const uniqueLanguages = useMemo(() => [...new Set(allScholarships.map(s => s.language))].sort(), [allScholarships]);
-  const uniqueScholarshipTypes = useMemo(() => [...new Set(allScholarships.map(s => s.scholarshipType))].sort(), [allScholarships]);
-  
-  const uniqueLocations = useMemo(() => [...new Set(allScholarships.map(s => s.location))].filter(Boolean).sort(), [allScholarships]);
-  const uniqueMajors = useMemo(() => [...new Set(allScholarships.map(s => s.program))].sort(), [allScholarships]);
+  const uniqueUniversities = useMemo(() => getUniqueOptions(allScholarships.map(s => s.university)), [allScholarships]);
+  const uniqueDegrees = useMemo(() => getUniqueOptions(allScholarships.map(s => s.degree)), [allScholarships]);
+  const uniqueLanguages = useMemo(() => getUniqueOptions(allScholarships.map(s => s.language)), [allScholarships]);
+  const uniqueScholarshipTypes = useMemo(() => getUniqueOptions(allScholarships.map(s => s.scholarshipType)), [allScholarships]);
+  const uniqueLocations = useMemo(() => getUniqueOptions(allScholarships.map(s => s.location)), [allScholarships]);
+  const uniqueMajors = useMemo(() => getUniqueOptions(allScholarships.map(s => s.program)), [allScholarships]);
 
 
   const filteredScholarships = useMemo(() => {

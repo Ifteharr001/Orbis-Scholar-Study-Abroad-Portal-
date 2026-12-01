@@ -18,6 +18,7 @@ export async function GET() {
       return u.scholarships.map((sch: IScholarship, index: number) => ({
         id: `${u._id}-${index}`, 
         universityId: u._id,
+        university: u.name,
         universityName: u.name,
         universitySlug: u.slug,
         location: u.location,
