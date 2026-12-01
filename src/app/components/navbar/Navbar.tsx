@@ -61,14 +61,6 @@ const moreLinks = [
   {title: "About China", href: "/more/about-china"}
 ];
 
-const contactLinks = [
-  {title: "Contact Us", href: "/contact"},
-  {title: "Head Office", href: "/contact/head-office"},
-]
-
-
-
-
   const { role, isAuthenticated, signOut } = useAuth();
   
   return (
@@ -269,26 +261,10 @@ const contactLinks = [
 
 
 
-{/* contact button */}
-<NavigationMenuItem className="relative">
-              <NavigationMenuTrigger className="text-sm font-medium">Contact</NavigationMenuTrigger>
-              {/* ✅ Fix 3: Reverted to standard positioning but with solid background to prevent see-through */}
-              <NavigationMenuContent>
-                <ul className="grid w-[200px] gap-2 p-4 bg-popover/100 rounded-md shadow-lg">
-                  {contactLinks.map((link) => (
-                    <li key={link.title}>
-                      <NavigationMenuLink asChild>
-                        <Link
-                          href={link.href}
-                          className="block select-none rounded-md p-2 text-sm leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                        >
-                          {link.title}
-                        </Link>
-                      </NavigationMenuLink>
-                    </li>
-                  ))}
-                </ul>
-              </NavigationMenuContent>
+            <NavigationMenuItem>
+              <Link href="/contact" className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors">
+                Contact
+              </Link>
             </NavigationMenuItem>
 
 
@@ -447,30 +423,13 @@ const contactLinks = [
 
 
 
-{/* More Dropdown */}
-            <div>
-              <button
-                className="flex items-center justify-between w-full py-3 text-foreground hover:text-primary"
-                onClick={() => toggleMobileSubmenu('contact')}
-              >
-                <span className="font-medium">Contact</span>
-                <ChevronDown className={cn("h-4 w-4 transition-transform", openMobileSubmenu === 'contact' && "rotate-180")} />
-              </button>
-              {openMobileSubmenu === 'contact' && (
-                <div className="ml-4 border-l border-border pl-4 space-y-1">
-                  {contactLinks.map((link) => (
-                    <Link
-                      key={link.title}
-                      href={link.href}
-                      className="block py-2 text-muted-foreground hover:text-primary"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      {link.title}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link
+              href="/contact"
+              className="block py-3 font-medium text-foreground hover:text-primary"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Contact
+            </Link>
 
 
 
