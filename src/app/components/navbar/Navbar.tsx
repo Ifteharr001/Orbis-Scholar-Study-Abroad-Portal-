@@ -39,7 +39,6 @@ const Navbar = () => {
 
   const aboutLinks = [
     { title: "About Us", href: "/about" },
-    { title: "Our Team", href: "/about/team" },
     { title: "Success Stories", href: "/about/success-stories" },
   ];
   
@@ -399,7 +398,7 @@ const moreLinks = [
                 className="flex items-center justify-between w-full py-3 text-foreground hover:text-primary"
                 onClick={() => toggleMobileSubmenu('more')}
               >
-                <span className="font-medium">Expo</span>
+                <span className="font-medium">More</span>
                 <ChevronDown className={cn("h-4 w-4 transition-transform", openMobileSubmenu === 'more' && "rotate-180")} />
               </button>
               {openMobileSubmenu === 'more' && (

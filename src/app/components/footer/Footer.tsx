@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Linkedin, Youtube, MapPin, Phone, Mail, Send } from "lucide-react";
+import { Facebook, Youtube, Music2, MapPin, Phone, Mail, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo2.png";
 import { Input } from "@/components/ui/input";
@@ -31,11 +31,10 @@ const Footer = () => {
   ];
 
   const socialLinks = [
-    { icon: Facebook, href: "#", label: "Facebook" },
-    { icon: Twitter, href: "#", label: "Twitter" },
-    { icon: Instagram, href: "#", label: "Instagram" },
-    { icon: Linkedin, href: "#", label: "LinkedIn" },
-    { icon: Youtube, href: "#", label: "YouTube" },
+    { icon: Facebook, href: "https://www.facebook.com/orbischolarbangladesh", label: "OrbiScholar Bangladesh on Facebook" },
+    { icon: Facebook, href: "https://www.facebook.com/OrbiScholar.Dhaka", label: "OrbiScholar Dhaka on Facebook" },
+    { icon: Youtube, href: "https://youtube.com/@orbischolarcn?si=nTmcbzMgQR3Uwvwu", label: "OrbiScholar on YouTube" },
+    { icon: Music2, href: "https://vm.tiktok.com/ZS95Rqydwy5gX-DB6Sa/", label: "OrbiScholar on TikTok" },
   ];
 
   return (
@@ -79,6 +78,8 @@ const Footer = () => {
                 <a
                   key={social.label}
                   href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-background/10 hover:bg-primary transition-colors"
                   aria-label={social.label}
                 >

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 
 export default function AboutPage() {
   
@@ -19,24 +18,6 @@ export default function AboutPage() {
     { label: "Partner Universities", value: "200+", icon: Globe },
     { label: "Visa Success Rate", value: "98%", icon: CheckCircle2 },
     { label: "Years Experience", value: "10+", icon: Award },
-  ];
-
-  const team = [
-    {
-      name: "Sarah Johnson",
-      role: "Founder & CEO",
-      image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80",
-    },
-    {
-      name: "David Smith",
-      role: "Head counselor",
-      image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=500&q=80",
-    },
-    {
-      name: "Emily Davis",
-      role: "Visa Expert",
-      image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500&q=80",
-    },
   ];
 
   return (
@@ -107,36 +88,6 @@ export default function AboutPage() {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Meet Our Experts</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Our team consists of former international students and certified career counselors who have been in your shoes.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {team.map((member, index) => (
-              <Card key={index} className="overflow-hidden group hover:shadow-lg transition-all border-border">
-                <div className="relative h-80 w-full overflow-hidden">
-                  <Image
-                    src={member.image}
-                    alt={member.name}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <CardContent className="text-center pt-6 pb-6">
-                  <h3 className="text-xl font-bold">{member.name}</h3>
-                  <p className="text-primary font-medium">{member.role}</p>
-                </CardContent>
-              </Card>
-            ))}
           </div>
         </div>
       </section>

@@ -67,7 +67,7 @@ const HeroSection = () => {
               </span>
               <h1 className="font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl lg:text-6xl">
                 Your Gateway to{" "}
-                <span className="text-gradient">Global Education</span>
+                <span className="text-gradient">China Education</span>
               </h1>
               <p className="text-lg text-muted-foreground max-w-lg">
                 Unlock world-class education opportunities. We connect ambitious students with top universities across the globe.
