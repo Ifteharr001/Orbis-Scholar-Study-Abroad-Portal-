@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isValidObjectId } from "mongoose";
 import { connect } from "@/lib/db";
 import Service from "@/models/Service";
 
@@ -10,7 +11,9 @@ export async function GET(
     await connect();
 
     const { id } = await params;
-    const service = await Service.findOne({ slug: id }).lean();
+    const service = isValidObjectId(id)
+      ? await Service.findById(id).lean()
+      : await Service.findOne({ slug: id }).lean();
     
     if (!service) {
       return NextResponse.json({ error: "Service not found" }, { status: 404 });
