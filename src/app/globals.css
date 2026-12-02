@@ -104,6 +104,23 @@
     @apply border-border;
   }
 
+  .rich-text-editor ul,
+  .rich-text-content ul {
+    list-style-type: disc;
+    padding-inline-start: 1.5rem;
+  }
+
+  .rich-text-editor ol,
+  .rich-text-content ol {
+    list-style-type: decimal;
+    padding-inline-start: 1.5rem;
+  }
+
+  .rich-text-editor li,
+  .rich-text-content li {
+    display: list-item;
+  }
+
   body {
     @apply bg-background text-foreground;
   }

@@ -14,11 +14,13 @@ import {
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RichTextEditor } from "@/components/admin/rich-text-editor";
 import { 
   Save, Plus, Trash2, ArrowLeft, Loader2, HelpCircle 
 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { uploadGalleryImages } from "@/lib/upload-gallery-images";
 
 const feeStructureSchema = z.object({
   tuition: z.string().optional(),
@@ -220,6 +222,33 @@ export default function EditUniversityPage({ params }: { params: Promise<{ id: s
       }
     } catch (error) {
       toast.error("Something went wrong during upload");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+
+    setUploading(true);
+    try {
+      const result = await uploadGalleryImages(files);
+      result.urls.forEach((url) => appendGallery({ url }));
+
+      if (result.oversized) {
+        toast.error(`${result.oversized} image(s) exceeded the 5MB limit.`);
+      }
+      if (result.urls.length) {
+        toast.success(`${result.urls.length} image(s) uploaded successfully.`);
+      }
+      if (result.failed) {
+        toast.error(`${result.failed} image(s) failed to upload.`);
+      }
+    } catch (error) {
+      console.error("Gallery upload failed:", error);
+      toast.error("Gallery images could not be uploaded.");
     } finally {
       setUploading(false);
     }
@@ -474,11 +503,12 @@ export default function EditUniversityPage({ params }: { params: Promise<{ id: s
                            <Input 
                               type="file" 
                               accept="image/*"
+                              multiple
                               disabled={uploading}
-                              onChange={(e) => handleFileUpload(e, (url) => appendGallery({ url }))}
+                              onChange={handleGalleryUpload}
                               className="cursor-pointer max-w-xs"
                           />
-                          <span className="text-muted-foreground text-sm">Upload images for gallery</span>
+                          <span className="text-muted-foreground text-sm">Select one or more images (max 5MB each)</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -666,7 +696,13 @@ export default function EditUniversityPage({ params }: { params: Promise<{ id: s
                                 <FormItem>
                                     <FormLabel>About University</FormLabel>
                                     <FormControl>
-                                        <Textarea className="min-h-[150px]" placeholder="Detailed description about the university..." {...field} />
+                                        <RichTextEditor
+                                            value={field.value || ""}
+                                            onChange={field.onChange}
+                                            onBlur={field.onBlur}
+                                            placeholder="Detailed description about the university..."
+                                            minHeight="min-h-[150px]"
+                                        />
                                     </FormControl>
                                 </FormItem>
                             )} />
@@ -674,7 +710,13 @@ export default function EditUniversityPage({ params }: { params: Promise<{ id: s
                                 <FormItem>
                                     <FormLabel>Accommodation Details</FormLabel>
                                     <FormControl>
-                                        <Textarea className="min-h-[100px]" placeholder="Dormitory info, pricing, facilities..." {...field} />
+                                        <RichTextEditor
+                                            value={field.value || ""}
+                                            onChange={field.onChange}
+                                            onBlur={field.onBlur}
+                                            placeholder="Dormitory info, pricing, facilities..."
+                                            minHeight="min-h-[100px]"
+                                        />
                                     </FormControl>
                                 </FormItem>
                             )} />

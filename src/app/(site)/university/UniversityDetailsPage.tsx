@@ -27,6 +27,7 @@ import ProgramCard from "@/app/components/university/ProgramCard";
 import ScholarshipCard from "@/app/components/university/ScholarshipCard";
 import InfoSidebar from "@/app/components/university/InfoSidebar";
 import GallerySection from "@/app/components/university/GallerySection";
+import { RichTextContent } from "@/components/rich-text-content";
 
 interface Props {
   universityData: IUniversity;
@@ -39,13 +40,6 @@ const UniversityDetailsPage = ({ universityData }: Props) => {
 
   const aboutText = universityData.aboutText || "Detailed information is being updated.";
   const accommodationText = universityData.accommodationText || "Accommodation details are being updated.";
-
-  const getTruncatedText = (text: string, paragraphs: number = 2) => {
-    if (!text) return "";
-    const parts = text.split("\n\n");
-    if (parts.length <= paragraphs) return text;
-    return parts.slice(0, paragraphs).join("\n\n");
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -144,10 +138,8 @@ const UniversityDetailsPage = ({ universityData }: Props) => {
               <h2 className="text-2xl font-bold text-foreground mb-6 border-l-4 border-primary pl-3">About</h2>
               <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
                 <h3 className="text-lg font-semibold text-foreground mb-4">About {universityData.name}</h3>
-                <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                  <p className="whitespace-pre-line">
-                    {showFullAbout ? aboutText : getTruncatedText(aboutText)}
-                  </p>
+                <div className={`prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap ${showFullAbout ? "" : "max-h-40 overflow-hidden"}`}>
+                  <RichTextContent value={aboutText} />
                 </div>
                 <button
                   type="button"
@@ -203,10 +195,8 @@ const UniversityDetailsPage = ({ universityData }: Props) => {
             <section id="accommodation" className="scroll-mt-24">
               <h2 className="text-2xl font-bold text-foreground mb-6 border-l-4 border-primary pl-3">Accommodation</h2>
               <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
-                <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed">
-                  <p className="whitespace-pre-line">
-                    {showFullAccommodation ? accommodationText : getTruncatedText(accommodationText)}
-                  </p>
+                <div className={`prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap ${showFullAccommodation ? "" : "max-h-40 overflow-hidden"}`}>
+                  <RichTextContent value={accommodationText} />
                 </div>
                 <button
                   type="button"

@@ -6,6 +6,7 @@ import AdminHeader from "./admin/AdminHeader";
 import { Toaster } from "sonner";
 
 const AdminSidebar = dynamic(() => import("./admin/AdminSidebar"), { 
+  ssr: false,
   loading: () => <div className="w-16 md:w-64 h-screen bg-muted/20" /> 
 });
 
