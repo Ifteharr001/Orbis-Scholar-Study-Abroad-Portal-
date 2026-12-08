@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Facebook, Youtube, Music2, MapPin, Phone, Mail, Send } from "lucide-react";
+import { Facebook, Youtube, Music2, MapPin, Phone, Mail, Send, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo2.png";
 import { Input } from "@/components/ui/input";
@@ -22,19 +22,38 @@ const Footer = () => {
     { title: "Airport Pickup", href: "/services/airport" },
   ];
 
-  const destinations = [
-    { title: "Study in USA", href: "/destinations/usa" },
-    { title: "Study in UK", href: "/destinations/uk" },
-    { title: "Study in Canada", href: "/destinations/canada" },
-    { title: "Study in Australia", href: "/destinations/australia" },
-    { title: "Study in Germany", href: "/destinations/germany" },
-  ];
-
   const socialLinks = [
     { icon: Facebook, href: "https://www.facebook.com/orbischolarbangladesh", label: "OrbiScholar Bangladesh on Facebook" },
     { icon: Facebook, href: "https://www.facebook.com/OrbiScholar.Dhaka", label: "OrbiScholar Dhaka on Facebook" },
     { icon: Youtube, href: "https://youtube.com/@orbischolarcn?si=nTmcbzMgQR3Uwvwu", label: "OrbiScholar on YouTube" },
     { icon: Music2, href: "https://vm.tiktok.com/ZS95Rqydwy5gX-DB6Sa/", label: "OrbiScholar on TikTok" },
+  ];
+
+  const offices = [
+    {
+      name: "Head Office",
+      address: "Room 602, Angli Building, Lane 697, Guangfulin Road, Songjiang District, Shanghai, China",
+      phone: "+86 131 2213 3712",
+      phoneHref: "tel:+8613122133712",
+    },
+    {
+      name: "Rajshahi Office",
+      address: "Swapnochura Plaza (2nd Floor), Kadirgonj, Rajshahi",
+      phone: "01324-161736",
+      phoneHref: "tel:01324161736",
+    },
+    {
+      name: "Dhaka Office",
+      address: "5th Floor, 1054 Tangail Tower (Metro Pillar: 295-296), Shewrapara, Begum Rokeya Sharani, Mirpur-1216, Dhaka",
+      phone: "01324-161661",
+      phoneHref: "tel:01324161661",
+    },
+    {
+      name: "Pakistan Office",
+      address: "Chak No. 229/RB, Makkuana, Tehsil Jaranwala, District Faisalabad, Punjab, Pakistan",
+      phone: "+86 131 2213 3712",
+      phoneHref: "tel:+8613122133712",
+    },
   ];
 
   return (
@@ -148,6 +167,51 @@ const Footer = () => {
           </div>
         </div>
       </div>
+
+      <section
+        className="relative overflow-hidden border-y border-background/10 bg-primary/75 backdrop-blur-2xl backdrop-saturate-150"
+        aria-labelledby="footer-offices-heading"
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(255,255,255,0.12),transparent_28%),radial-gradient(circle_at_82%_75%,rgba(255,255,255,0.08),transparent_25%)]" />
+        <div className="relative container mx-auto px-4 py-7">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h4 id="footer-offices-heading" className="font-display text-lg font-semibold text-primary-foreground">
+              Our Offices
+            </h4>
+            <Link
+              href="/contact"
+              className="flex items-center gap-1 text-sm font-medium text-primary-foreground/75 hover:text-primary-foreground transition-colors"
+            >
+              View All
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {offices.map((office) => (
+              <article
+                key={office.name}
+                className="rounded-md border border-primary-foreground/10 bg-primary-foreground/[0.055] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md"
+              >
+                <h5 className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary-foreground">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-foreground/80" aria-hidden="true" />
+                  {office.name}
+                </h5>
+                <p className="mb-1 pl-5.5 text-[11px] leading-4 text-primary-foreground/70">
+                  {office.address}
+                </p>
+                <a
+                  href={office.phoneHref}
+                  className="flex items-center gap-2 pl-6 text-xs text-primary-foreground/80 hover:text-primary-foreground transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {office.phone}
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <div className="border-t border-background/10">
         <div className="container mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
