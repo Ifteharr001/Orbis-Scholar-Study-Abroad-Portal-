@@ -16,10 +16,11 @@ const provinceImages: Record<ChinaProvince, string> = {
   Beijing: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&q=80",
   Shanghai: "https://images.unsplash.com/photo-1506158669146-619067262a00?w=800&q=80",
   Jiangsu: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&q=80",
-  Zhejiang: "https://images.unsplash.com/photo-1548232979-6c557ee14752?w=800&q=80",
+  Zhejiang: "https://images.unsplash.com/photo-1710429112831-0036af107912?w=800&q=80",
+ 
   Hubei: "https://images.unsplash.com/photo-1675586871481-540acf011167?w=800&q=80",
   Guangdong: "https://images.unsplash.com/photo-1523281855495-b46cf55b1e7e?w=800&q=80",
-  Shaanxi: "https://images.unsplash.com/photo-1500087326943-dcabb70c026f?w=800&q=80",
+  Shaanxi: "https://images.unsplash.com/photo-1617470464957-55fc5a6f2894?q=80",
   Sichuan: "https://images.unsplash.com/photo-1552203274-e3c7bd771d26?w=800&q=80",
   Anhui: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&q=80",
   Heilongjiang: "https://images.unsplash.com/photo-1500087326943-dcabb70c026f?w=800&q=80",
