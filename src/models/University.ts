@@ -55,6 +55,7 @@ export interface IUniversity extends Document {
   name: string;
   slug: string; 
   location: string;
+  province?: string;
   country?: string;
   heroImage?: string;
   image?: string;
@@ -94,6 +95,7 @@ const UniversitySchema = new Schema<IUniversity>(
     slug: { type: String, required: true, unique: true },
 
     location: { type: String, required: true },
+    province: { type: String, trim: true },
     country: { type: String, required: true },
     
     heroImage: { type: String },
@@ -178,6 +180,7 @@ const UniversitySchema = new Schema<IUniversity>(
 UniversitySchema.index({ name: "text" }); 
 UniversitySchema.index({ slug: 1 });
 UniversitySchema.index({ country: 1 });
+UniversitySchema.index({ province: 1 });
 UniversitySchema.index({ ranking: 1 });
 
 const University: Model<IUniversity> = mongoose.models.University || mongoose.model<IUniversity>("University", UniversitySchema);

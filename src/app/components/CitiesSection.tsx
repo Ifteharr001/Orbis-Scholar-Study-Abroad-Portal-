@@ -1,102 +1,132 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { CHINA_PROVINCES, type ChinaProvince } from "@/lib/china-provinces";
+
+type ProvinceCounts = Partial<Record<ChinaProvince, number>>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+const provinceImages: Record<ChinaProvince, string> = {
+  Beijing: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&q=80",
+  Shanghai: "https://images.unsplash.com/photo-1506158669146-619067262a00?w=800&q=80",
+  Jiangsu: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&q=80",
+  Zhejiang: "https://images.unsplash.com/photo-1548232979-6c557ee14752?w=800&q=80",
+  Hubei: "https://images.unsplash.com/photo-1675586871481-540acf011167?w=800&q=80",
+  Guangdong: "https://images.unsplash.com/photo-1523281855495-b46cf55b1e7e?w=800&q=80",
+  Shaanxi: "https://images.unsplash.com/photo-1500087326943-dcabb70c026f?w=800&q=80",
+  Sichuan: "https://images.unsplash.com/photo-1552203274-e3c7bd771d26?w=800&q=80",
+  Anhui: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&q=80",
+  Heilongjiang: "https://images.unsplash.com/photo-1500087326943-dcabb70c026f?w=800&q=80",
+  Hunan: "https://images.unsplash.com/photo-1552203274-e3c7bd771d26?w=800&q=80",
+  Shandong: "https://images.unsplash.com/photo-1578495959700-a617c3600026?w=800&q=80",
+  Tianjin: "https://images.unsplash.com/photo-1506158669146-619067262a00?w=800&q=80",
+  Liaoning: "https://images.unsplash.com/photo-1523281855495-b46cf55b1e7e?w=800&q=80",
+  Chongqing: "https://images.unsplash.com/photo-1552203274-e3c7bd771d26?w=800&q=80",
+};
+
+const provinces = CHINA_PROVINCES.map((name) => ({
+  name,
+  image: provinceImages[name],
+}));
 
 const CitiesSection = () => {
-  const cities = [
-    {
-      name: "New York",
-      country: "USA",
-      universities: 85,
-      image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "London",
-      country: "UK",
-      universities: 72,
-      image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Toronto",
-      country: "Canada",
-      universities: 45,
-      image: "https://images.unsplash.com/photo-1517935706615-2717063c2225?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Sydney",
-      country: "Australia",
-      universities: 38,
-      image: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Berlin",
-      country: "Germany",
-      universities: 52,
-      image: "https://images.unsplash.com/photo-1560969184-10fe8719e047?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Dubai",
-      country: "UAE",
-      universities: 28,
-      image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-    },
-  ];
+  const [universityCounts, setUniversityCounts] = useState<ProvinceCounts>({});
+  const [countsError, setCountsError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchProvinceCounts = async () => {
+      try {
+        const response = await fetch("/api/universities/province-counts", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to load province counts (${response.status})`);
+        }
+
+        const result: unknown = await response.json();
+        if (!isRecord(result) || !isRecord(result.counts)) {
+          throw new Error("Province counts response has an invalid shape");
+        }
+
+        const counts: ProvinceCounts = {};
+        for (const province of CHINA_PROVINCES) {
+          const count = result.counts[province];
+          if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+            throw new Error(`Province count is invalid for ${province}`);
+          }
+          counts[province] = count;
+        }
+        setUniversityCounts(counts);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load province university counts:", error);
+          setCountsError(true);
+        }
+      }
+    };
+
+    void fetchProvinceCounts();
+    return () => controller.abort();
+  }, []);
 
   return (
-    <section className="py-20 bg-background">
+    <section className="bg-background py-16 md:py-20">
       <div className="container mx-auto px-4">
-        {/* Section Header */}
-        <div className="text-center mb-12">
-          <span className="text-primary font-medium text-sm uppercase tracking-wider">
-            Popular Destinations
+        <div className="mb-10 text-center md:mb-12">
+          <span className="text-sm font-medium uppercase tracking-wider text-primary">
+            Study in China
           </span>
-          <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mt-2">
-            Find Universities by City
+          <h2 className="mt-2 font-display text-3xl font-bold text-foreground md:text-4xl">
+            China&apos;s Top 15 Provinces
           </h2>
-          <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
-            Explore top study destinations around the world and discover universities in your dream city
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+            Explore universities across China&apos;s most popular study destinations.
           </p>
         </div>
 
-        {/* Cities Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cities.map((city, index) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {provinces.map((province) => (
             <Link
-              key={city.name}
-              href={`/destinations/${city.country.toLowerCase()}`}
-              className={`group relative overflow-hidden rounded-2xl ${
-                index === 0 ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""
-              }`}
+              key={province.name}
+              href={`/universities?province=${encodeURIComponent(province.name)}`}
+              className="group relative h-52 overflow-hidden rounded-2xl bg-muted"
             >
-              <div className={`relative ${index === 0 ? "h-[400px] lg:h-full" : "h-48"}`}>
-                <Image
-                  src={city.image}
-                  alt={city.name}
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-700"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                />
-                {/* Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/20 to-transparent" />
-                
-                {/* Content */}
-                <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <h3 className="font-display text-2xl font-bold text-primary-foreground">
-                        {city.name}
-                      </h3>
-                      <p className="text-primary-foreground/80 text-sm">
-                        {city.country} • {city.universities} Universities
-                      </p>
-                    </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur group-hover:bg-primary transition-colors">
-                      <ArrowRight className="h-5 w-5 text-primary-foreground group-hover:text-primary-foreground" />
-                    </div>
-                  </div>
+              <Image
+                src={province.image}
+                alt={`${province.name}, China`}
+                fill
+                className="object-cover transition-transform duration-700 group-hover:scale-110"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 20vw"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+                <div>
+                  <h3 className="font-display text-xl font-bold text-white">
+                    {province.name}
+                  </h3>
+                  <p className="mt-1 text-sm text-white/80">
+                    {countsError
+                      ? "Count unavailable"
+                      : universityCounts[province.name] === undefined
+                        ? "Loading universities..."
+                        : `${universityCounts[province.name]} ${
+                            universityCounts[province.name] === 1 ? "University" : "Universities"
+                          }`}
+                  </p>
                 </div>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur transition-colors group-hover:bg-primary">
+                  <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
+                </span>
               </div>
             </Link>
           ))}

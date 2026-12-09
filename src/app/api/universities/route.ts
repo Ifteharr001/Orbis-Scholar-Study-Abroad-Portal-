@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connect } from "@/lib/db";
 import University from "@/models/University";
+import { isChinaCountry, normalizeChinaProvince } from "@/lib/china-provinces";
 
 function createSlug(name: string) {
   return name
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
     const universities = await University.find(query)
       .limit(limit)
       .sort({ ranking: 1 }) 
-      .select("name slug location country image ranking tuitionFee") 
+      .select("name slug location province country image ranking tuitionFee")
       .lean();
 
     return NextResponse.json(universities);
@@ -51,6 +52,17 @@ export async function POST(request: Request) {
         { error: "Missing required fields: name, location, or country" }, 
         { status: 400 }
       );
+    }
+
+    if (isChinaCountry(body.country)) {
+      const province = normalizeChinaProvince(body.province);
+      if (!province) {
+        return NextResponse.json(
+          { error: "A valid province is required for universities in China" },
+          { status: 400 },
+        );
+      }
+      body.province = province;
     }
 
     let slug = body.slug;

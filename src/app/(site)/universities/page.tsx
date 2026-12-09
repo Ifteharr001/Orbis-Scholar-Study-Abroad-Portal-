@@ -4,6 +4,7 @@ import { IUniversity } from "@/models/University";
 import UniversityCard from "../../components/universitiesSearch/UniversityCard";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { normalizeChinaProvince } from "@/lib/china-provinces";
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ interface SearchParams {
   q?: string;
   degree?: string;
   intake?: string;
+  province?: string;
 }
 
 async function getUniversities(params: SearchParams): Promise<IUniversity[]> {
@@ -38,6 +40,12 @@ async function getUniversities(params: SearchParams): Promise<IUniversity[]> {
       mongoQuery["programs.degree"] = { $regex: params.degree, $options: "i" };
     }
 
+    if (params.province?.trim()) {
+      const province = normalizeChinaProvince(params.province);
+      if (!province) return [];
+      mongoQuery.province = province;
+    }
+
     const universities = await University.find(mongoQuery).lean();
     return JSON.parse(JSON.stringify(universities));
   } catch (error) {
@@ -60,7 +68,7 @@ export default async function UniversitiesPage({
       <section className="bg-gradient-to-r from-primary to-primary/80 py-12">
         <div className="container mx-auto px-4">
           <h1 className="text-4xl font-bold text-primary-foreground mb-2">
-            Find Universities
+            {params.province ? `Universities in ${params.province}, China` : "Find Universities"}
           </h1>
           <p className="text-primary-foreground/80">
             {universities.length > 0

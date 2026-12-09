@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connect } from "@/lib/db";
 import University from "@/models/University";
+import { isChinaCountry, normalizeChinaProvince } from "@/lib/china-provinces";
 
 export async function GET(
   req: Request,
@@ -32,6 +33,14 @@ export async function PUT(
     const body = await req.json();
     
     await connect();
+
+    if (isChinaCountry(body.country)) {
+      const province = normalizeChinaProvince(body.province);
+      if (!province) {
+        return NextResponse.json({ error: "Select a valid province for universities in China" }, { status: 400 });
+      }
+      body.province = province;
+    }
 
     if (body.slug) {
         const existing = await University.findOne({ slug: body.slug, _id: { $ne: id } });

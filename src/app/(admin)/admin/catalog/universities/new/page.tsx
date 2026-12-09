@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
 import { 
   Save, Plus, Trash2, ArrowLeft, Loader2, HelpCircle, Image as ImageIcon, FileText 
@@ -21,6 +22,7 @@ import {
 import { toast } from "sonner";
 import Link from "next/link";
 import { uploadGalleryImages } from "@/lib/upload-gallery-images";
+import { CHINA_PROVINCES, isChinaCountry, normalizeChinaProvince } from "@/lib/china-provinces";
 
 // --- Zod Schemas ---
 
@@ -37,6 +39,7 @@ const universitySchema = z.object({
   slug: z.string().optional(),
   country: z.string().min(2, "Country is required"),
   location: z.string().min(2, "Location is required"),
+  province: z.string().optional(),
   ranking: z.coerce.number().optional(), 
   
   founded: z.coerce.number().optional(),
@@ -95,6 +98,14 @@ const universitySchema = z.object({
     question: z.string().min(1, "Question Required"),
     answer: z.string().min(1, "Answer Required"),
   })).default([]),
+}).superRefine((data, ctx) => {
+  if (isChinaCountry(data.country) && !normalizeChinaProvince(data.province)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Province is required for universities in China",
+      path: ["province"],
+    });
+  }
 });
 
 type UniversityFormValues = z.infer<typeof universitySchema>;
@@ -110,6 +121,7 @@ export default function NewUniversityPage() {
       name: "",
       country: "",
       location: "",
+      province: "",
       slug: "",
       image: "",
       logo: "",
@@ -311,7 +323,26 @@ export default function NewUniversityPage() {
                             <FormField control={form.control as any} name="location" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>City / Location</FormLabel>
-                                    <FormControl><Input placeholder="e.g. Nanjing, Jiangsu" {...field} /></FormControl>
+                                    <FormControl><Input placeholder="e.g. Nanjing" {...field} /></FormControl>
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control as any} name="province" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Province</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select a province" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {CHINA_PROVINCES.map((province) => (
+                                                <SelectItem key={province} value={province}>{province}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormDescription>Required for universities in China; enter the city separately above.</FormDescription>
+                                    <FormMessage />
                                 </FormItem>
                             )} />
                         </CardContent>
