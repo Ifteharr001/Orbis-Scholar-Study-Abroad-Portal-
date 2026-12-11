@@ -70,7 +70,7 @@ export default function AboutChinaPage() {
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div className="relative h-[400px] rounded-2xl overflow-hidden shadow-2xl group">
              <Image 
-               src="https://images.unsplash.com/photo-1526510336262-5c8c22736171?w=800&q=80"
+               src="https://images.unsplash.com/photo-1722934804353-0d9f6a55ab5e?q=80&w=1145"
                alt="Traditional China"
                fill
                className="object-cover group-hover:scale-110 transition-transform duration-700"
@@ -129,22 +129,26 @@ export default function AboutChinaPage() {
               { 
                 id: "beijing", name: "Beijing", title: "The Political & Cultural Heart", 
                 desc: "Home to top universities like Tsinghua and Peking University. Experience history at the Great Wall and modern tech hubs in Haidian district.",
-                img: "https://images.unsplash.com/photo-1599587426629-9e6b4e6d4272?w=800&q=80"
+                img: "https://images.unsplash.com/photo-1584872589930-e99fe5bf4408?q=80&w=1177",
+                universitiesHref: "/universities?province=Beijing",
               },
               { 
                 id: "shanghai", name: "Shanghai", title: "The Global Financial Hub", 
                 desc: "China's biggest city. A futuristic metropolis with a vibrant expat community, stunning skyline (The Bund), and fast-paced lifestyle.",
-                img: "https://images.unsplash.com/photo-1548232979-6c557ee14752?w=800&q=80"
+                img: "https://images.unsplash.com/photo-1765031435280-8038878a448f?q=80&w=1170",
+                universitiesHref: "/universities?province=Shanghai",
               },
               { 
                 id: "hangzhou", name: "Hangzhou", title: "Tech City & Scenic Beauty", 
                 desc: "Headquarters of Alibaba. Known as 'Paradise on Earth' for its West Lake. A perfect mix of nature and high-tech innovation.",
-                img: "https://images.unsplash.com/photo-1525010996-51f893d144e5?w=800&q=80"
+                img: "https://images.unsplash.com/photo-1731152603302-60bf370dd1f9?q=80&w=1170",
+                universitiesHref: "/universities?q=Hangzhou",
               },
               { 
                 id: "chengdu", name: "Chengdu", title: "Home of Giant Pandas", 
                 desc: "Famous for its relaxed lifestyle, spicy hot pot, and Panda Research Base. A very student-friendly and affordable city.",
-                img: "https://images.unsplash.com/photo-1564858905399-53b0509a2592?w=800&q=80"
+                img: "https://images.unsplash.com/photo-1725076021478-173130f22f06?q=80&w=1170",
+                universitiesHref: "/universities?q=Chengdu",
               }
             ].map((city) => (
               <TabsContent key={city.id} value={city.id} className="animate-in fade-in zoom-in-95 duration-300">
@@ -158,7 +162,11 @@ export default function AboutChinaPage() {
                     </div>
                     <h3 className="text-2xl font-bold mb-4">{city.title}</h3>
                     <p className="text-slate-600 mb-6 leading-relaxed">{city.desc}</p>
-                    <Button variant="outline">View Universities in {city.name}</Button>
+                    <Button variant="outline" asChild>
+                      <Link href={city.universitiesHref}>
+                        View Universities in {city.name}
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </TabsContent>
