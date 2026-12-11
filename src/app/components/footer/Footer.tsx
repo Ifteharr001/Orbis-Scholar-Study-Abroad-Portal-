@@ -52,7 +52,7 @@ const Footer = () => {
       <div className="container mx-auto px-4 py-16">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-5">
     
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <Link href="/" className="flex items-center gap-2">
        <Image 
             src={footerLogo} 
@@ -70,19 +70,27 @@ const Footer = () => {
             
             <div className="mb-6">
               <h4 className="font-semibold mb-3">Subscribe to Newsletter</h4>
-              <div className="flex gap-2">
+              <div className="flex w-full items-center gap-2">
                 <Input
                   type="email"
+                  name="email"
                   placeholder="Enter your email"
-                  className="bg-background/10 border-background/20 text-background placeholder:text-background/50"
+                  autoComplete="email"
+                  aria-label="Email address for newsletter"
+                  className="min-w-0 flex-1 bg-background/10 border-background/20 text-background placeholder:text-background/50"
                 />
-                <Button size="icon" className="bg-gradient-secondary shrink-0">
+                <Button
+                  type="button"
+                  size="icon"
+                  aria-label="Subscribe to newsletter"
+                  className="bg-gradient-secondary shrink-0"
+                >
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-3">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button

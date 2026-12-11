@@ -296,8 +296,8 @@ const moreLinks = [
       </div>
 
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-border bg-background">
-          <nav className="container py-4 space-y-1">
+        <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-y-contain border-t border-border bg-background md:max-h-[calc(100dvh-6.5rem)]">
+          <nav className="container mx-auto w-full space-y-1 px-4 py-4">
             <Link href="/" className="block py-3 text-foreground hover:text-primary" onClick={() => setIsMobileMenuOpen(false)}>
               Home
             </Link>
@@ -397,12 +397,14 @@ const moreLinks = [
               <button
                 className="flex items-center justify-between w-full py-3 text-foreground hover:text-primary"
                 onClick={() => toggleMobileSubmenu('more')}
+                aria-expanded={openMobileSubmenu === 'more'}
+                aria-controls="mobile-more-links"
               >
                 <span className="font-medium">More</span>
                 <ChevronDown className={cn("h-4 w-4 transition-transform", openMobileSubmenu === 'more' && "rotate-180")} />
               </button>
               {openMobileSubmenu === 'more' && (
-                <div className="ml-4 border-l border-border pl-4 space-y-1">
+                <div id="mobile-more-links" className="ml-4 border-l border-border pl-4 space-y-1">
                   {moreLinks.map((link) => (
                     <Link
                       key={link.title}
