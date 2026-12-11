@@ -1,9 +1,18 @@
+"use client";
+
 import Link from "next/link";
-import { Facebook, Youtube, Music2, MapPin, Phone, Mail, Send, ArrowRight } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Youtube, Music2, MapPin, Phone, Mail, Send, ArrowRight, Twitter } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import footerLogo from "@/assets/logo-footer.png";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
+import RedditIcon from "@/app/components/social/RedditIcon";
 
 const Footer = () => {
   const quickLinks = [
@@ -23,10 +32,18 @@ const Footer = () => {
   ];
 
   const socialLinks = [
-    { icon: Facebook, href: "https://www.facebook.com/orbischolarbangladesh", label: "OrbiScholar Bangladesh on Facebook" },
-    { icon: Facebook, href: "https://www.facebook.com/OrbiScholar.Dhaka", label: "OrbiScholar Dhaka on Facebook" },
-    { icon: Youtube, href: "https://youtube.com/@orbischolarcn?si=nTmcbzMgQR3Uwvwu", label: "OrbiScholar on YouTube" },
-    { icon: Music2, href: "https://vm.tiktok.com/ZS95Rqydwy5gX-DB6Sa/", label: "OrbiScholar on TikTok" },
+    { icon: Instagram, href: "https://www.instagram.com/orbischolarcn", label: "OrbiScholar on Instagram" },
+    { icon: Youtube, href: "https://www.youtube.com/@OrbiScholarcn", label: "OrbiScholar on YouTube" },
+    { icon: Twitter, href: "https://x.com/orbischolar", label: "OrbiScholar on X" },
+    { icon: Linkedin, href: "https://www.linkedin.com/in/orbi-scholar-248a28454", label: "OrbiScholar on LinkedIn" },
+    { icon: Music2, href: "https://www.tiktok.com/@orbischolar", label: "OrbiScholar on TikTok" },
+    { icon: null, href: "https://www.reddit.com/user/OrbiScholar/", label: "OrbiScholar on Reddit" },
+  ];
+
+  const facebookPages = [
+    { title: "OrbiScholar Global", href: "https://www.facebook.com/OrbiScholarcn" },
+    { title: "OrbiScholar Rajshahi", href: "https://www.facebook.com/orbischolarbangladesh" },
+    { title: "OrbiScholar Dhaka", href: "https://www.facebook.com/OrbiScholar.Dhaka" },
   ];
 
   return (
@@ -66,6 +83,31 @@ const Footer = () => {
             </div>
 
             <div className="flex gap-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-background/10 hover:bg-primary transition-colors"
+                    aria-label="Choose an OrbiScholar Facebook page"
+                  >
+                    <Facebook className="h-5 w-5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                  {facebookPages.map((page) => (
+                    <DropdownMenuItem key={page.title} asChild>
+                      <a
+                        href={page.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="cursor-pointer"
+                      >
+                        {page.title}
+                      </a>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               {socialLinks.map((social) => (
                 <a
                   key={social.label}
@@ -75,7 +117,11 @@ const Footer = () => {
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-background/10 hover:bg-primary transition-colors"
                   aria-label={social.label}
                 >
-                  <social.icon className="h-5 w-5" />
+                  {social.icon ? (
+                    <social.icon className="h-5 w-5" />
+                  ) : (
+                    <RedditIcon className="h-5 w-5" />
+                  )}
                 </a>
               ))}
             </div>
