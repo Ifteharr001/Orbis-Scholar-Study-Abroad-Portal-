@@ -1,29 +1,63 @@
 import { NextResponse } from "next/server";
 import { connect } from "@/lib/db";
 import University from "@/models/University";
+import { escapeRegex, getPageMetadata, getPageParams } from "@/lib/admin-pagination";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     await connect();
 
-    const universities = await University.find({})
-      .select("name _id scholarships logo country")
-      .lean();
+    const { searchParams } = new URL(req.url);
+    const { page, pageSize, skip } = getPageParams(searchParams);
+    const query = searchParams.get("query")?.trim();
+    const scholarshipMatch = query
+      ? {
+          $or: [
+            { "scholarships.name": { $regex: escapeRegex(query), $options: "i" } },
+            { "scholarships.type": { $regex: escapeRegex(query), $options: "i" } },
+            { name: { $regex: escapeRegex(query), $options: "i" } },
+          ],
+        }
+      : {};
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const allScholarships = universities.flatMap((uni: any) => 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (uni.scholarships || []).map((sch: any) => ({
-        ...sch,
-        _id: sch._id || sch.id,
-        universityId: uni._id,
-        universityName: uni.name,
-        universityLogo: uni.logo,
-        country: uni.country
-      }))
-    );
+    const [result] = await University.aggregate([
+      { $unwind: "$scholarships" },
+      { $match: scholarshipMatch },
+      {
+        $facet: {
+          data: [
+            { $sort: { name: 1, "scholarships.name": 1, "scholarships._id": 1 } },
+            { $skip: skip },
+            { $limit: pageSize },
+            {
+              $project: {
+                _id: { $ifNull: ["$scholarships._id", "$scholarships.id"] },
+                name: "$scholarships.name",
+                type: "$scholarships.type",
+                tuitionFee: "$scholarships.tuitionFee",
+                accommodationFee: "$scholarships.accommodationFee",
+                insuranceFee: "$scholarships.insuranceFee",
+                monthlyStipend: "$scholarships.monthlyStipend",
+                yearlyStipend: "$scholarships.yearlyStipend",
+                dormCover: "$scholarships.dormCover",
+                universityId: "$_id",
+                universityName: "$name",
+                universityLogo: "$logo",
+                country: "$country",
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ]);
 
-    return NextResponse.json({ success: true, data: allScholarships });
+    const total = result?.total[0]?.count || 0;
+    return NextResponse.json({
+      success: true,
+      data: result?.data || [],
+      pagination: getPageMetadata(page, total),
+    });
 
   } catch (error) {
     console.error("Fetch Scholarships Error:", error);

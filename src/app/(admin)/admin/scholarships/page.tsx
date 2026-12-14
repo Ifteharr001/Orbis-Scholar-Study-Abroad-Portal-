@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import Image from "next/image";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
 
 interface Scholarship {
   _id: string;
@@ -37,47 +39,54 @@ interface Scholarship {
   universityName: string;
   universityLogo?: string;
   country: string;
+  accommodationFee?: string;
+  insuranceFee?: string;
+  yearlyStipend?: string;
+  dormCover?: string;
 }
 
 export default function AdminScholarshipsPage() {
   const [scholarships, setScholarships] = useState<Scholarship[]>([]);
-  const [filteredScholarships, setFilteredScholarships] = useState<Scholarship[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
-  const fetchScholarships = async () => {
+  const fetchScholarships = useCallback(async (query: string, pageNumber: number, signal: AbortSignal) => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin/scholarships");
+      const params = new URLSearchParams({
+        page: String(pageNumber),
+        limit: String(ADMIN_PAGE_SIZE),
+      });
+      if (query.trim()) params.set("query", query.trim());
+      const res = await fetch(`/api/admin/scholarships?${params.toString()}`, { signal });
       const result = await res.json();
-      if (result.success) {
+      if (res.ok && result.success) {
         setScholarships(result.data);
-        setFilteredScholarships(result.data);
+        setTotal(result.pagination.total);
       } else {
-        toast.error("Failed to load scholarships");
+        toast.error(result.error || "Failed to load scholarships");
       }
     } catch (error) {
+      if (!(error instanceof Error) || error.name !== "AbortError") {
         console.error(error);
-      toast.error("Something went wrong");
+        toast.error("Something went wrong");
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchScholarships();
   }, []);
 
   useEffect(() => {
-    const lowerSearch = search.toLowerCase();
-    const filtered = scholarships.filter(
-      (s) =>
-        s.name.toLowerCase().includes(lowerSearch) ||
-        s.universityName.toLowerCase().includes(lowerSearch) ||
-        s.type.toLowerCase().includes(lowerSearch)
-    );
-    setFilteredScholarships(filtered);
-  }, [search, scholarships]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => fetchScholarships(search, page, controller.signal), 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchScholarships, page, search]);
 
   const handleDelete = async (scholarshipId: string, universityId: string) => {
     if (!confirm("Are you sure you want to delete this scholarship?")) return;
@@ -91,8 +100,9 @@ export default function AdminScholarshipsPage() {
 
       if (res.ok) {
         toast.success("Scholarship deleted successfully");
-      
         setScholarships((prev) => prev.filter((s) => s._id !== scholarshipId));
+        setTotal((prev) => Math.max(0, prev - 1));
+        if (scholarships.length === 1 && page > 1) setPage((prev) => prev - 1);
       } else {
         toast.error(result.error || "Failed to delete");
       }
@@ -118,7 +128,7 @@ export default function AdminScholarshipsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">All Scholarships</h1>
           <p className="text-muted-foreground text-sm">
-            Manage scholarships across all universities ({scholarships.length})
+            Manage scholarships across all universities ({total})
           </p>
         </div>
         <Link href="/admin/catalog/universities/new">
@@ -134,7 +144,10 @@ export default function AdminScholarshipsPage() {
           placeholder="Search by name, university or type..."
           className="pl-9"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -150,14 +163,14 @@ export default function AdminScholarshipsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredScholarships.length === 0 ? (
+            {scholarships.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                   No scholarships found.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredScholarships.map((scholarship) => (
+              scholarships.map((scholarship) => (
                 <TableRow key={scholarship._id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
@@ -194,16 +207,26 @@ export default function AdminScholarshipsPage() {
                   </TableCell>
 
                   <TableCell>
-                    <div className="text-sm space-y-1">
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                            <Banknote className="h-3 w-3" /> 
-                            Tuition: <span className="text-foreground font-medium">{scholarship.tuitionFee}</span>
-                        </div>
-                        {scholarship.monthlyStipend && (
-                            <div className="text-xs text-green-600 font-medium">
-                                Stipend: {scholarship.monthlyStipend}
-                            </div>
-                        )}
+                    <div className="text-xs space-y-1">
+                      <div className="flex items-center gap-1 text-muted-foreground">
+                        <Banknote className="h-3 w-3" />
+                        Tuition Fee: <span className="text-foreground font-medium">{scholarship.tuitionFee || "—"}</span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        Accommodation Fee: <span className="text-foreground font-medium">{scholarship.accommodationFee || "—"}</span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        Insurance Fee: <span className="text-foreground font-medium">{scholarship.insuranceFee || "—"}</span>
+                      </div>
+                      <div className="text-green-600 font-medium">
+                        Stipend Monthly: {scholarship.monthlyStipend || "—"}
+                      </div>
+                      <div className="text-muted-foreground">
+                        Stipend Yearly: <span className="text-foreground font-medium">{scholarship.yearlyStipend || "—"}</span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        Dorm Cover: <span className="text-foreground font-medium">{scholarship.dormCover || "—"}</span>
+                      </div>
                     </div>
                   </TableCell>
 
@@ -235,6 +258,13 @@ export default function AdminScholarshipsPage() {
           </TableBody>
         </Table>
       </div>
+      <AdminPagination
+        page={page}
+        pageSize={ADMIN_PAGE_SIZE}
+        total={total}
+        itemLabel="scholarships"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

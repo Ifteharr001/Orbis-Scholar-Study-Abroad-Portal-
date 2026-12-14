@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import {
 } from "lucide-react"; 
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge"; 
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
 
 interface University {
   _id: string;
@@ -35,38 +37,52 @@ interface University {
   deadline?: string;      
   intakes?: string[];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  programs?: any[]; 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scholarships?: any[]; 
+  programCount: number;
+  scholarshipCount: number;
 }
 
 export default function UniversityCatalogPage() {
   const [universities, setUniversities] = useState<University[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
-  const fetchUniversities = async () => {
+  const fetchUniversities = useCallback(async (query: string, pageNumber: number, signal: AbortSignal) => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin/universities?limit=100"); 
+      const params = new URLSearchParams({
+        page: String(pageNumber),
+        limit: String(ADMIN_PAGE_SIZE),
+      });
+      if (query.trim()) params.set("query", query.trim());
+      const res = await fetch(`/api/admin/universities?${params.toString()}`, { signal });
       const data = await res.json();
       
-      if (data.success) {
+      if (res.ok && data.success) {
         setUniversities(data.data);
+        setTotal(data.pagination.total);
       } else {
-        toast.error("Failed to fetch data");
+        toast.error(data.error || "Failed to fetch data");
       }
     } catch (error) {
-      console.error(error);
-      toast.error("Network error loading universities");
+      if (!(error instanceof Error) || error.name !== "AbortError") {
+        console.error(error);
+        toast.error("Network error loading universities");
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchUniversities();
-  }, []);
+    const controller = new AbortController();
+    const timer = setTimeout(() => fetchUniversities(search, page, controller.signal), 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchUniversities, search, page]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this university?")) return;
@@ -75,18 +91,17 @@ export default function UniversityCatalogPage() {
       if (res.ok) {
         toast.success("University deleted!");
         setUniversities(prev => prev.filter(u => u._id !== id));
+        setTotal(prev => Math.max(0, prev - 1));
+        if (universities.length === 1 && page > 1) {
+          setPage(prev => prev - 1);
+        }
       } else {
         toast.error("Failed to delete");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error occurred");
     }
   };
-
-  const filteredList = universities.filter(u => 
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.country.toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
     <div className="space-y-6 p-6">
@@ -94,7 +109,7 @@ export default function UniversityCatalogPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">University Catalog</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage partner universities, deadlines, and scholarship info.</p>
+          <p className="text-sm text-muted-foreground mt-1">Manage partner universities, deadlines, and scholarship info. ({total})</p>
         </div>
         <Link href="/admin/catalog/universities/new">
           <Button className="rounded-sm bg-slate-900 text-white hover:bg-slate-800">
@@ -110,7 +125,10 @@ export default function UniversityCatalogPage() {
           placeholder="Search by university or country..." 
           className="border-none focus-visible:ring-0 rounded-sm shadow-none"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -134,21 +152,19 @@ export default function UniversityCatalogPage() {
                   </div>
                 </TableCell>
               </TableRow>
-            ) : filteredList.length === 0 ? (
+            ) : universities.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
                   No universities found matching your search.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredList.map((uni) => {
+              universities.map((uni) => {
                 const displayTuition = uni.tuitionFee 
                   || uni.fees?.bachelor?.tuition 
                   || uni.fees?.master?.tuition 
                   || "TBD";
                 
-                const scholarshipCount = uni.scholarships?.length || 0;
-                const programCount = uni.programs?.length || 0;
                 const hasDeadline = uni.deadline && uni.deadline.length > 0;
 
                 return (
@@ -189,7 +205,7 @@ export default function UniversityCatalogPage() {
                          <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
                             <BookOpen className="h-3.5 w-3.5 text-purple-500" /> 
                             <span className="font-medium text-slate-700">
-                                {programCount > 0 ? `${programCount} Programs` : "0 Programs"}
+                                {uni.programCount > 0 ? `${uni.programCount} Programs` : "0 Programs"}
                             </span>
                          </div>
                       </div>
@@ -202,12 +218,12 @@ export default function UniversityCatalogPage() {
                              <span className="font-medium">{displayTuition}</span>
                           </div>
                           <Badge variant="outline" className={`rounded-sm w-fit text-[10px] px-2 py-0.5 ${
-                             scholarshipCount > 0
+                             uni.scholarshipCount > 0
                              ? "bg-green-50 text-green-700 border-green-200" 
                              : "bg-slate-50 text-slate-500 border-slate-200"
                           }`}>
                              <GraduationCap className="h-3 w-3 mr-1" />
-                             {scholarshipCount > 0 ? `${scholarshipCount} Scholarships` : "No Aid Listed"}
+                             {uni.scholarshipCount > 0 ? `${uni.scholarshipCount} Scholarships` : "No Aid Listed"}
                           </Badge>
                        </div>
                     </TableCell>
@@ -254,6 +270,13 @@ export default function UniversityCatalogPage() {
           </TableBody>
         </Table>
       </div>
+      <AdminPagination
+        page={page}
+        pageSize={ADMIN_PAGE_SIZE}
+        total={total}
+        itemLabel="universities"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

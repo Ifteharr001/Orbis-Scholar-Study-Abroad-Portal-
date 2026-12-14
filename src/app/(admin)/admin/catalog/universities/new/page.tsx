@@ -87,11 +87,12 @@ const universitySchema = z.object({
   scholarships: z.array(z.object({
     name: z.string().min(1, "Name Required"),
     type: z.string().optional(), 
-    stipend: z.string().optional(),
+    monthlyStipend: z.string().optional(),
     yearlyStipend: z.string().optional(),
     tuitionFee: z.string().optional(), 
     accommodationFee: z.string().optional(),
     insuranceFee: z.string().optional(),
+    dormCover: z.string().optional(),
   })).default([]), 
 
   faqs: z.array(z.object({
@@ -630,22 +631,40 @@ export default function NewUniversityPage() {
                                         )} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-muted/30 p-4 rounded-md">
-                                        <FormField control={form.control as any} name={`scholarships.${index}.stipend`} render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Monthly Stipend</FormLabel>
-                                                <FormControl><Input placeholder="e.g. 2500 RMB" {...field} /></FormControl>
-                                            </FormItem>
-                                        )} />
                                         <FormField control={form.control as any} name={`scholarships.${index}.tuitionFee`} render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Tuition Cover</FormLabel>
+                                                <FormLabel>Tuition Fee</FormLabel>
                                                 <FormControl><Input placeholder="e.g. Free / 50% Off" {...field} /></FormControl>
                                             </FormItem>
                                         )} />
                                         <FormField control={form.control as any} name={`scholarships.${index}.accommodationFee`} render={({ field }) => (
                                             <FormItem>
+                                                <FormLabel>Accommodation Fee</FormLabel>
+                                                <FormControl><Input placeholder="e.g. 5000 RMB / Free" {...field} /></FormControl>
+                                            </FormItem>
+                                        )} />
+                                        <FormField control={form.control as any} name={`scholarships.${index}.insuranceFee`} render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Insurance Fee</FormLabel>
+                                                <FormControl><Input placeholder="e.g. 800 RMB / Free" {...field} /></FormControl>
+                                            </FormItem>
+                                        )} />
+                                        <FormField control={form.control as any} name={`scholarships.${index}.monthlyStipend`} render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Stipend Monthly</FormLabel>
+                                                <FormControl><Input placeholder="e.g. 2500 RMB" {...field} /></FormControl>
+                                            </FormItem>
+                                        )} />
+                                        <FormField control={form.control as any} name={`scholarships.${index}.yearlyStipend`} render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Stipend Yearly</FormLabel>
+                                                <FormControl><Input placeholder="e.g. 30000 RMB" {...field} /></FormControl>
+                                            </FormItem>
+                                        )} />
+                                        <FormField control={form.control as any} name={`scholarships.${index}.dormCover`} render={({ field }) => (
+                                            <FormItem>
                                                 <FormLabel>Dorm Cover</FormLabel>
-                                                <FormControl><Input placeholder="e.g. Free" {...field} /></FormControl>
+                                                <FormControl><Input placeholder="e.g. Free / Not Covered" {...field} /></FormControl>
                                             </FormItem>
                                         )} />
                                     </div>
@@ -659,11 +678,12 @@ export default function NewUniversityPage() {
                             onClick={() => appendScholarship({ 
                                 name: "", 
                                 type: "", 
-                                stipend: "",
+                                monthlyStipend: "",
                                 yearlyStipend: "",
                                 tuitionFee: "",
                                 accommodationFee: "",
-                                insuranceFee: ""
+                                insuranceFee: "",
+                                dormCover: ""
                             })}
                         >
                             <Plus className="mr-2 h-4 w-4" /> Add Scholarship

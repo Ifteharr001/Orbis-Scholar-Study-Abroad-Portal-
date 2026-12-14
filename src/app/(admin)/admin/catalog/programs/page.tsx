@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import Image from "next/image";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
 
 interface Program {
   _id: string;
@@ -43,43 +45,46 @@ interface Program {
 
 export default function AdminProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [filteredPrograms, setFilteredPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
-  const fetchPrograms = async () => {
+  const fetchPrograms = useCallback(async (query: string, pageNumber: number, signal: AbortSignal) => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin/programs");
+      const params = new URLSearchParams({
+        page: String(pageNumber),
+        limit: String(ADMIN_PAGE_SIZE),
+      });
+      if (query.trim()) params.set("query", query.trim());
+      const res = await fetch(`/api/admin/programs?${params.toString()}`, { signal });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setPrograms(data.data);
-        setFilteredPrograms(data.data);
+        setTotal(data.pagination.total);
       } else {
-        toast.error("Failed to load programs");
+        toast.error(data.error || "Failed to load programs");
       }
     } catch (error) {
-      console.error(error);
-      toast.error("Something went wrong");
+      if (!(error instanceof Error) || error.name !== "AbortError") {
+        console.error(error);
+        toast.error("Something went wrong");
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchPrograms();
   }, []);
 
   useEffect(() => {
-    const lowerSearch = search.toLowerCase();
-    const filtered = programs.filter(
-      (p) =>
-        p.name.toLowerCase().includes(lowerSearch) ||
-        p.universityName.toLowerCase().includes(lowerSearch) ||
-        p.degree.toLowerCase().includes(lowerSearch)
-    );
-    setFilteredPrograms(filtered);
-  }, [search, programs]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => fetchPrograms(search, page, controller.signal), 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchPrograms, page, search]);
 
   const handleDelete = async (programId: string, universityId: string) => {
     if (!confirm("Are you sure you want to delete this program?")) return;
@@ -93,8 +98,9 @@ export default function AdminProgramsPage() {
 
       if (res.ok) {
         toast.success("Program deleted successfully");
-   
         setPrograms((prev) => prev.filter((p) => p._id !== programId));
+        setTotal((prev) => Math.max(0, prev - 1));
+        if (programs.length === 1 && page > 1) setPage((prev) => prev - 1);
       } else {
         toast.error(result.error || "Failed to delete");
       }
@@ -120,7 +126,7 @@ export default function AdminProgramsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">All Programs</h1>
           <p className="text-muted-foreground text-sm">
-            Manage programs across all universities ({programs.length})
+            Manage programs across all universities ({total})
           </p>
         </div>
         <Link href="/admin/catalog/universities/new">
@@ -136,7 +142,10 @@ export default function AdminProgramsPage() {
           placeholder="Search by program, university or degree..."
           className="pl-9"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -153,14 +162,14 @@ export default function AdminProgramsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredPrograms.length === 0 ? (
+            {programs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                   No programs found.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredPrograms.map((program) => (
+              programs.map((program) => (
                 <TableRow key={program._id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
@@ -243,6 +252,13 @@ export default function AdminProgramsPage() {
           </TableBody>
         </Table>
       </div>
+      <AdminPagination
+        page={page}
+        pageSize={ADMIN_PAGE_SIZE}
+        total={total}
+        itemLabel="programs"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

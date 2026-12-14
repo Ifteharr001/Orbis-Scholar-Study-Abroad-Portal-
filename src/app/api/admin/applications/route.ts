@@ -2,50 +2,67 @@ import { NextResponse } from "next/server";
 import { connect } from "@/lib/db";
 import Application from "@/models/Application";
 import User from "@/models/User"; 
+import { escapeRegex, getPageMetadata, getPageParams } from "@/lib/admin-pagination";
 
 export async function GET(req: Request) {
   try {
     await connect();
 
     const { searchParams } = new URL(req.url);
-    const query = searchParams.get("query") || "";
+    const query = searchParams.get("query")?.trim() || "";
     const stage = searchParams.get("stage") || "all";
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const filter: any = {};
-
-    if (stage !== "all") {
-      filter.status = stage;
-    }
+    const { page, pageSize, skip } = getPageParams(searchParams);
+    const filter: Record<string, unknown> = {};
 
     if (query) {
       filter.$or = [
-        { universityName: { $regex: query, $options: "i" } },
-        { programName: { $regex: query, $options: "i" } },
-        { applicationId: { $regex: query, $options: "i" } },
-        { studentEmail: { $regex: query, $options: "i" } }, 
+        { universityName: { $regex: escapeRegex(query), $options: "i" } },
+        { programName: { $regex: escapeRegex(query), $options: "i" } },
+        { applicationId: { $regex: escapeRegex(query), $options: "i" } },
+        { studentEmail: { $regex: escapeRegex(query), $options: "i" } },
       ];
     }
 
-    const applications = await Application.find(filter)
-      .sort({ createdAt: -1 })
-      .lean();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const emails = applications.map((app: any) => app.studentEmail);
-    const students = await User.find({ email: { $in: emails } }).select("email name image");
+    const applicationFilter = stage === "all" ? filter : { ...filter, status: stage };
+    const [applications, total, groupedStatuses] = await Promise.all([
+      Application.find(applicationFilter)
+        .select("applicationId studentEmail universityName programName intakePreference status priority createdAt updatedAt")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(pageSize)
+        .lean(),
+      Application.countDocuments(applicationFilter),
+      Application.aggregate([
+        { $match: filter },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+    ]);
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const enrichedApplications = applications.map((app: any) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const student = students.find((s: any) => s.email === app.studentEmail);
+    const emails = applications.map((application) => application.studentEmail);
+    const students = emails.length
+      ? await User.find({ email: { $in: emails } }).select("email name image").lean()
+      : [];
+    const studentsByEmail = new Map(students.map((student) => [student.email, student]));
+    const enrichedApplications = applications.map((application) => {
+      const student = studentsByEmail.get(application.studentEmail);
       return {
-        ...app,
-        studentName: student ? student.name : "Unknown Student",
-        studentImage: student ? student.image : null,
+        ...application,
+        studentName: student?.name || "Unknown Student",
+        studentImage: student?.image || null,
       };
     });
+    const statusCounts = Object.fromEntries(
+      groupedStatuses.map((status: { _id: string; count: number }) => [
+        status._id,
+        status.count,
+      ])
+    );
 
-    return NextResponse.json({ applications: enrichedApplications });
+    return NextResponse.json({
+      applications: enrichedApplications,
+      statusCounts,
+      pagination: getPageMetadata(page, total),
+    });
 
   } catch (error) {
     console.error("Fetch Applications Error:", error);

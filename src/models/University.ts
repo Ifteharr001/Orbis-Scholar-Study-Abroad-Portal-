@@ -22,6 +22,7 @@ export interface IScholarship {
   insuranceFee: string;
   monthlyStipend: string;
   yearlyStipend: string;
+  dormCover?: string;
   applicablePrograms?: string[];
 }
 
@@ -144,6 +145,7 @@ const UniversitySchema = new Schema<IUniversity>(
         insuranceFee: { type: String },
         monthlyStipend: { type: String },
         yearlyStipend: { type: String },
+        dormCover: { type: String },
         applicablePrograms: [{ type: String }]
       }
     ],
@@ -178,6 +180,8 @@ const UniversitySchema = new Schema<IUniversity>(
 
 
 UniversitySchema.index({ name: "text" }); 
+UniversitySchema.index({ name: 1, _id: 1 });
+UniversitySchema.index({ createdAt: -1, _id: -1 });
 UniversitySchema.index({ slug: 1 });
 UniversitySchema.index({ country: 1 });
 UniversitySchema.index({ province: 1 });

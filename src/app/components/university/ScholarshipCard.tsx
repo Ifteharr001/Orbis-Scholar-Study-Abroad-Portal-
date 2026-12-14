@@ -8,6 +8,7 @@ interface ScholarshipCardProps {
   insuranceFee: string;
   monthlyStipend: string;
   yearlyStipend: string;
+  dormCover?: string;
 }
 
 const isFree = (value: string | undefined | null) => {
@@ -35,6 +36,7 @@ const ScholarshipCard = ({
   insuranceFee,
   monthlyStipend,
   yearlyStipend,
+  dormCover,
 }: ScholarshipCardProps) => {
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden hover:shadow-lg transition-shadow">
@@ -51,6 +53,7 @@ const ScholarshipCard = ({
         <FeeItem label="Insurance Fee" value={insuranceFee} />
         <FeeItem label="Stipend Monthly" value={monthlyStipend} />
         <FeeItem label="Stipend Yearly" value={yearlyStipend} />
+        <FeeItem label="Dorm Cover" value={dormCover || ""} />
       </div>
     </div>
   );

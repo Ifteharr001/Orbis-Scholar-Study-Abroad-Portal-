@@ -22,6 +22,17 @@ import {
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
 
+const playStoreUrl = "https://play.google.com/store/apps/details?id=com.orbischolar.orbischolarapp";
+
+const GooglePlayIcon = ({ className }: { className: string }) => (
+  <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none">
+    <path d="M3.5 2.4 13 12 3.5 21.6c-.3-.3-.5-.8-.5-1.5V3.9c0-.7.2-1.2.5-1.5Z" fill="#00D7FE" />
+    <path d="m13 12 3.3-3.4 4.1 2.3c1 .6 1 1.6 0 2.2l-4.1 2.3L13 12Z" fill="#00F076" />
+    <path d="m3.5 2.4 13 6.2L13 12 3.5 2.4Z" fill="#FF3A44" />
+    <path d="m3.5 21.6 9.5-9.6 3.5 3.4-13 6.2Z" fill="#FFCE00" />
+  </svg>
+);
+
 const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openMobileSubmenu, setOpenMobileSubmenu] = useState<string | null>(null);
@@ -72,12 +83,21 @@ const moreLinks = [
               <Phone className="h-4 w-4" />
               +86 131 6640 9570
             </a>
-            <a href="mailto:info@studyabroad.com" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+            <a href="mailto:info@studyabroad.com" className="hidden items-center gap-2 hover:opacity-80 transition-opacity lg:flex">
               <Mail className="h-4 w-4" />
               info@orbicsglobal.com
             </a>
           </div>
           <div className="flex items-center gap-4 text-sm font-medium">
+            <a
+              href={playStoreUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-md bg-primary-foreground/10 px-3 py-1.5 transition-colors hover:bg-primary-foreground/20"
+            >
+              <GooglePlayIcon className="h-4 w-4 shrink-0" />
+              <span>Download Our App</span>
+            </a>
            {isAuthenticated ? (
               <div className="flex items-center gap-4">
                
@@ -298,6 +318,21 @@ const moreLinks = [
       {isMobileMenuOpen && (
         <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-y-contain border-t border-border bg-background md:max-h-[calc(100dvh-6.5rem)]">
           <nav className="container mx-auto w-full space-y-1 px-4 py-4">
+            <Button
+              className="mb-3 w-full justify-start gap-3 bg-slate-950 text-white hover:bg-slate-800"
+              asChild
+            >
+              <a
+                href="https://play.google.com/store/apps/details?id=com.orbischolar.orbischolarapp"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <GooglePlayIcon className="h-6 w-6 shrink-0" />
+                <span>Download Our App</span>
+                <span className="ml-auto text-xs font-normal text-white/70">Google Play</span>
+              </a>
+            </Button>
+
             <Link href="/" className="block py-3 text-foreground hover:text-primary" onClick={() => setIsMobileMenuOpen(false)}>
               Home
             </Link>

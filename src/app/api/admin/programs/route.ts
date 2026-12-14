@@ -1,30 +1,62 @@
 import { NextResponse } from "next/server";
 import { connect } from "@/lib/db";
 import University from "@/models/University";
+import { escapeRegex, getPageMetadata, getPageParams } from "@/lib/admin-pagination";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     await connect();
 
-    const universities = await University.find({})
-      .select("name _id programs logo country location")
-      .lean();
+    const { searchParams } = new URL(req.url);
+    const { page, pageSize, skip } = getPageParams(searchParams);
+    const query = searchParams.get("query")?.trim();
+    const programMatch = query
+      ? {
+          $or: [
+            { "programs.name": { $regex: escapeRegex(query), $options: "i" } },
+            { "programs.degree": { $regex: escapeRegex(query), $options: "i" } },
+            { name: { $regex: escapeRegex(query), $options: "i" } },
+          ],
+        }
+      : {};
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const allPrograms = universities.flatMap((uni: any) => 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      uni.programs.map((prog: any) => ({
-        ...prog,
-        _id: prog._id || prog.id,
-        universityId: uni._id,
-        universityName: uni.name,
-        universityLogo: uni.logo,
-        country: uni.country,
-        location: uni.location
-      }))
-    );
+    const [result] = await University.aggregate([
+      { $unwind: "$programs" },
+      { $match: programMatch },
+      {
+        $facet: {
+          data: [
+            { $sort: { name: 1, "programs.name": 1, "programs._id": 1 } },
+            { $skip: skip },
+            { $limit: pageSize },
+            {
+              $project: {
+                _id: { $ifNull: ["$programs._id", "$programs.id"] },
+                name: "$programs.name",
+                degree: "$programs.degree",
+                language: "$programs.language",
+                duration: "$programs.duration",
+                tuitionFee: "$programs.tuitionFee",
+                hasScholarship: "$programs.hasScholarship",
+                universityId: "$_id",
+                universityName: "$name",
+                universityLogo: "$logo",
+                country: "$country",
+                location: "$location",
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ]);
 
-    return NextResponse.json({ success: true, data: allPrograms });
+    const total = result?.total[0]?.count || 0;
+    return NextResponse.json({
+      success: true,
+      data: result?.data || [],
+      pagination: getPageMetadata(page, total),
+    });
 
   } catch (error) {
     console.error("Fetch Programs Error:", error);

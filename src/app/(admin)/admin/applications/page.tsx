@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { 
   Card, 
@@ -40,11 +40,11 @@ import {
   Eye, 
   Edit, 
   Trash2, 
-  ChevronLeft, 
-  ChevronRight, 
   Plus,
   Loader2
 } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
 
 interface Application {
   _id: string;
@@ -81,63 +81,68 @@ export default function AllApplicationsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [selectedApplications, setSelectedApplications] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
 
-  const fetchApplications = async () => {
+  const fetchApplications = useCallback(async (
+    pageNumber: number,
+    query: string,
+    stage: string,
+    signal?: AbortSignal
+  ) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (searchQuery) params.append("query", searchQuery);
-      
-      const res = await fetch(`/api/admin/applications?${params.toString()}`);
+      const params = new URLSearchParams({
+        page: String(pageNumber),
+        limit: String(ADMIN_PAGE_SIZE),
+        stage,
+      });
+      if (query.trim()) params.set("query", query.trim());
+
+      const res = await fetch(`/api/admin/applications?${params.toString()}`, { signal });
       const data = await res.json();
       
       if (res.ok) {
         setApplications(data.applications || []);
+        setTotal(data.pagination.total);
+        setStatusCounts(data.statusCounts || {});
+      } else {
+        console.error("Failed to fetch applications:", data.error);
       }
     } catch (error) {
-      console.error("Failed to fetch applications:", error);
+      if (error instanceof Error && error.name !== "AbortError") {
+        console.error("Failed to fetch applications:", error);
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetchApplications();
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchQuery]); 
+      fetchApplications(page, searchQuery, stageFilter, controller.signal);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchApplications, page, searchQuery, stageFilter]);
 
   const stats = useMemo(() => {
-    const counts: Record<string, number> = {};
-    
-    STAGE_CONFIG.forEach(stage => counts[stage.label] = 0);
-
-    applications.forEach(app => {
-      if (counts[app.status] !== undefined) {
-        counts[app.status]++;
-      } else {
-        counts[app.status] = (counts[app.status] || 0) + 1;
-      }
-    });
-
     return STAGE_CONFIG.map(stage => ({
       ...stage,
-      count: counts[stage.label] || 0
+      count: statusCounts[stage.label] || 0
     }));
-  }, [applications]);
-
-  const filteredApplications = useMemo(() => {
-    if (stageFilter === "all") return applications;
-    return applications.filter(app => app.status === stageFilter);
-  }, [applications, stageFilter]);
+  }, [statusCounts]);
 
 
   const toggleSelectAll = () => {
-    if (selectedApplications.length === filteredApplications.length) {
+    if (selectedApplications.length === applications.length) {
       setSelectedApplications([]);
     } else {
-      setSelectedApplications(filteredApplications.map(a => a._id));
+      setSelectedApplications(applications.map(a => a._id));
     }
   };
 
@@ -193,7 +198,11 @@ export default function AllApplicationsPage() {
           <Card
             key={stat.label}
             className={`cursor-pointer hover:shadow-md transition-shadow ${stageFilter === stat.label ? "ring-2 ring-primary border-primary" : ""}`}
-            onClick={() => setStageFilter(stageFilter === stat.label ? "all" : stat.label)}
+            onClick={() => {
+              setStageFilter(stageFilter === stat.label ? "all" : stat.label);
+              setPage(1);
+              setSelectedApplications([]);
+            }}
           >
             <CardContent className="p-3 text-center">
               <div className={`w-2 h-2 rounded-full ${stat.color} mx-auto mb-2`} />
@@ -214,11 +223,19 @@ export default function AllApplicationsPage() {
               <Input
                 placeholder="Search by student, university, or ID..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                  setSelectedApplications([]);
+                }}
                 className="pl-10"
               />
             </div>
-            <Select value={stageFilter} onValueChange={setStageFilter}>
+            <Select value={stageFilter} onValueChange={(value) => {
+              setStageFilter(value);
+              setPage(1);
+              setSelectedApplications([]);
+            }}>
               <SelectTrigger className="w-full sm:w-[200px]">
                 <SelectValue placeholder="Filter by stage" />
               </SelectTrigger>
@@ -231,7 +248,7 @@ export default function AllApplicationsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" className="shrink-0" onClick={() => fetchApplications()}>
+            <Button variant="outline" size="icon" className="shrink-0" onClick={() => fetchApplications(page, searchQuery, stageFilter)}>
               <Filter className="h-4 w-4" />
             </Button>
           </div>
@@ -254,7 +271,7 @@ export default function AllApplicationsPage() {
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
-                      checked={filteredApplications.length > 0 && selectedApplications.length === filteredApplications.length}
+                      checked={applications.length > 0 && selectedApplications.length === applications.length}
                       onCheckedChange={toggleSelectAll}
                     />
                   </TableHead>
@@ -279,14 +296,14 @@ export default function AllApplicationsPage() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ) : filteredApplications.length === 0 ? (
+                ) : applications.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       No applications found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredApplications.map((app) => (
+                  applications.map((app) => (
                     <TableRow key={app._id} className="hover:bg-muted/50">
                       <TableCell>
                         <Checkbox
@@ -359,20 +376,16 @@ export default function AllApplicationsPage() {
             </Table>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t">
-            <p className="text-sm text-muted-foreground">
-              Showing {filteredApplications.length} applications
-            </p>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" disabled>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">1</Button>
-              <Button variant="outline" size="sm" disabled>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <AdminPagination
+            page={page}
+            pageSize={ADMIN_PAGE_SIZE}
+            total={total}
+            itemLabel="applications"
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              setSelectedApplications([]);
+            }}
+          />
         </CardContent>
       </Card>
     </div>

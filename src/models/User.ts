@@ -113,6 +113,8 @@ const UserSchema: Schema<IUser> = new Schema(
 // Indexes
 UserSchema.index({ counselor: 1 });
 UserSchema.index({ role: 1 });
+UserSchema.index({ role: 1, status: 1, createdAt: -1 });
+UserSchema.index({ role: 1, createdAt: -1, _id: -1 });
 
 const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>("User", UserSchema);
 

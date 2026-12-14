@@ -281,6 +281,7 @@ const UniversityDetailsPage = ({ universityData }: Props) => {
                       insuranceFee={scholarship.insuranceFee}
                       monthlyStipend={scholarship.monthlyStipend}
                       yearlyStipend={scholarship.yearlyStipend}
+                      dormCover={scholarship.dormCover}
                     />
                   ))
                 ) : (

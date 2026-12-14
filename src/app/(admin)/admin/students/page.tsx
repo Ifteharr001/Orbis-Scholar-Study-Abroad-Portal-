@@ -30,6 +30,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Search, Filter, Download, MoreHorizontal, Eye, Trash2, UserPlus, Loader2, X } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
+import { toast } from "sonner";
 
 interface Student {
   _id: string;
@@ -51,39 +54,45 @@ function AllStudentsPageContent() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchStudents = async () => {
       setLoading(true);
       try {
         const params = new URLSearchParams();
+        params.set("page", String(page));
+        params.set("limit", String(ADMIN_PAGE_SIZE));
         if (segmentId) params.append("segment", segmentId);
         if (statusFilter !== "all") params.append("status", statusFilter);
+        if (searchQuery.trim()) params.append("query", searchQuery.trim());
 
-        const res = await fetch(`/api/admin/students?${params.toString()}`);
+        const res = await fetch(`/api/admin/students?${params.toString()}`, { signal: controller.signal });
         const data = await res.json();
         if (res.ok) {
           setStudents(data.students);
+          setTotal(data.pagination.total);
+        } else {
+          toast.error(data.error || "Failed to fetch students");
         }
       } catch (error) {
-        console.error("Failed to fetch students:", error);
+        if (!(error instanceof Error) || error.name !== "AbortError") {
+          console.error("Failed to fetch students:", error);
+          toast.error("Failed to fetch students");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchStudents();
-  }, [segmentId, statusFilter]);
-
-  const filteredStudents = students.filter((student) => {
-    const matchesSearch =
-      student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.email.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesStatus = statusFilter === "all" || (student.status && student.status.toLowerCase() === statusFilter);
-
-    return matchesSearch && matchesStatus;
-  });
+    const timer = setTimeout(fetchStudents, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [page, searchQuery, segmentId, statusFilter]);
 
   const getStatusColor = (status: string) => {
     const s = status ? status.toLowerCase() : "active";
@@ -100,7 +109,7 @@ function AllStudentsPageContent() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">All Students</h1>
-          <p className="text-muted-foreground">Manage and view all registered students</p>
+          <p className="text-muted-foreground">Manage and view all registered students ({total})</p>
         </div>
         <Link href="/admin/students/new">
           <Button className="gap-2 w-full sm:w-auto">
@@ -129,12 +138,18 @@ function AllStudentsPageContent() {
               <Input
                 placeholder="Search students..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
               />
             </div>
             <div className="flex items-center gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select value={statusFilter} onValueChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}>
                 <SelectTrigger className="w-[140px]">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Status" />
@@ -177,14 +192,14 @@ function AllStudentsPageContent() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ) : filteredStudents.length === 0 ? (
+                ) : students.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         No students found matching your criteria.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredStudents.map((student) => (
+                  students.map((student) => (
                     <TableRow key={student._id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -260,6 +275,13 @@ function AllStudentsPageContent() {
               </TableBody>
             </Table>
           </div>
+          <AdminPagination
+            page={page}
+            pageSize={ADMIN_PAGE_SIZE}
+            total={total}
+            itemLabel="students"
+            onPageChange={setPage}
+          />
         </CardContent>
       </Card>
     </div>

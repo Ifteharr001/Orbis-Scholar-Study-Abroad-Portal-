@@ -112,6 +112,9 @@ const ApplicationSchema = new Schema<IApplication>(
   { timestamps: true }
 );
 
+ApplicationSchema.index({ status: 1, createdAt: -1, _id: -1 });
+ApplicationSchema.index({ createdAt: -1, _id: -1 });
+
 const Application: Model<IApplication> =
   mongoose.models.Application || mongoose.model<IApplication>("Application", ApplicationSchema);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,6 +30,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import Image from "next/image";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ADMIN_PAGE_SIZE } from "@/lib/admin-pagination";
 
 interface UniversityIntake {
   _id: string;
@@ -41,9 +43,10 @@ interface UniversityIntake {
 
 export default function AdminIntakesPage() {
   const [data, setData] = useState<UniversityIntake[]>([]);
-  const [filteredData, setFilteredData] = useState<UniversityIntake[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedUni, setSelectedUni] = useState<UniversityIntake | null>(null);
@@ -51,36 +54,40 @@ export default function AdminIntakesPage() {
   const [newIntakeInput, setNewIntakeInput] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const fetchIntakes = async () => {
+  const fetchIntakes = useCallback(async (query: string, pageNumber: number, signal: AbortSignal) => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin/intakes");
+      const params = new URLSearchParams({
+        page: String(pageNumber),
+        limit: String(ADMIN_PAGE_SIZE),
+      });
+      if (query.trim()) params.set("query", query.trim());
+      const res = await fetch(`/api/admin/intakes?${params.toString()}`, { signal });
       const result = await res.json();
-      if (result.success) {
+      if (res.ok && result.success) {
         setData(result.data);
-        setFilteredData(result.data);
+        setTotal(result.pagination.total);
       } else {
-        toast.error("Failed to load intakes");
+        toast.error(result.error || "Failed to load intakes");
       }
     } catch (error) {
+      if (!(error instanceof Error) || error.name !== "AbortError") {
         console.error(error);
-      toast.error("Something went wrong");
+        toast.error("Something went wrong");
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchIntakes();
   }, []);
 
   useEffect(() => {
-    const lowerSearch = search.toLowerCase();
-    const filtered = data.filter((item) =>
-      item.name.toLowerCase().includes(lowerSearch) ||
-      item.country.toLowerCase().includes(lowerSearch)
-    );
-    setFilteredData(filtered);
-  }, [search, data]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => fetchIntakes(search, page, controller.signal), 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchIntakes, page, search]);
 
   const openEditModal = (uni: UniversityIntake) => {
     setSelectedUni(uni);
@@ -156,7 +163,10 @@ export default function AdminIntakesPage() {
           placeholder="Search university..."
           className="pl-9"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -170,14 +180,14 @@ export default function AdminIntakesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredData.length === 0 ? (
+            {data.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                   No universities found.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredData.map((uni) => (
+              data.map((uni) => (
                 <TableRow key={uni._id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -230,6 +240,13 @@ export default function AdminIntakesPage() {
           </TableBody>
         </Table>
       </div>
+      <AdminPagination
+        page={page}
+        pageSize={ADMIN_PAGE_SIZE}
+        total={total}
+        itemLabel="universities"
+        onPageChange={setPage}
+      />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
